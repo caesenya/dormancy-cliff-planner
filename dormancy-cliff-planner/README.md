@@ -6,7 +6,7 @@ so already-dormant users can share one erasure date ("Same-Day Amnesia").
 This tool shows that cohort from a CSV file, entirely in your browser.
 
 ## Run
-Open `index.html`, then press **Load sample**. No install, no server.
+Open `index.html`, then press **Load sample**. No install,  no server.
 
 ## Test
     node --test
