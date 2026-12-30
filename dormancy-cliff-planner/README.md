@@ -1,7 +1,7 @@
 # Dormancy Cliff Planner
 
 Large platforms covered by India's DPDP Rules 2025 must erase certain data after three years of user inactivity.
-The clock starts at the latest of the last approach, a rights request, or commencement of the Rules,
+The clock starts at the latest of the last approach, a rights request, or commencement of the Rules,.
 so already-dormant users can share one erasure date ("Same-Day Amnesia").
 This tool shows that cohort from a CSV file, entirely in your browser.
 
