@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dormancy Cliff Planner</title>
+<style>
+:root{color-scheme:light dark}
+body{font:16px system-ui,sans-serif;max-width:860px;margin:auto;padding:24px}
+h1{margin-bottom:4px}
+.cards{display:flex;gap:12px;flex-wrap:wrap}
+.card{border:1px solid #8886;border-radius:10px;padding:14px;flex:1;min-width:150px}
+.card b{display:block;font-size:28px}
+.bar{display:grid;grid-template-columns:80px 1fr 60px;gap:8px;margin:4px 0}
+.bar i{background:#e5534b;border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border-bottom:1px solid #8884;padding:6px;text-align:left}
+.scroll{overflow-x:auto}
+button,select,input{font:inherit;padding:6px;margin:4px 8px 4px 0}
+</style></head><body>
+<h1>Dormancy Cliff Planner</h1>
+<p>See how many users share one erasure date under India’s DPDP Rules. Your file stays in this browser. A planning aid, not legal advice.</p>
+<label>Clock reading <select id="c"></select></label><br>
+<input type="file" id="f" accept=".csv">
+<button id="s">Load sample</button><button id="d" disabled>Download plan</button>
+<p>Columns: user_id, last_approach, last_rights_request, legal_hold. Dates as YYYY-MM-DD.</p>
+<p id="msg" role="alert"></p>
+<div class="cards" id="cards"></div><h2>Users due by month</h2><div id="bars"></div>
+<h2>First 50 users</h2><div class="scroll"><table id="t"></table></div>
+<script src="engine.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let rows=null,result=null;
+const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+for(const [v,l] of Object.entries(Cliff.READINGS)) el('option',l+' ('+v+')',$('c')).value=v;
+const SAMPLE=`user_id,last_approach,last_rights_request,legal_hold
+u001,2019-03-02,,
+u002,2025-10-20,,
+u003,2024-01-15,,yes
+u004,2026-06-01,,
+u005,2023-07-09,2026-09-12,
+u006,2022-11-30,,
+u007,2026-12-01,,
+u008,not-a-date,,`;
+function load(text){
+  try{rows=Cliff.parseCSV(text);render()}
+  catch(e){rows=result=null;clear();$('msg').textContent=e.message}
+}
+function clear(){['cards','bars','t','msg'].forEach(i=>$(i).replaceChildren());$('d').disabled=true}
+function render(){
+  clear();
+  result=Cliff.plan(rows,{commencement:$('c').value});
+  const u=result.users, shared=u.filter(x=>x.shared_cohort).length;
+  const card=(n,l)=>{const d=el('div','',$('cards'));d.className='card';el('b',n,d);el('span',l,d)};
+  card(u.length,'valid users');card(shared,'share one clock start');
+  card(u.length?Math.round(100*shared/u.length)+'%':'0%','in the shared cohort');
+  card(u.filter(x=>x.status==='legal_review').length,'need legal review');
+  const months={};u.forEach(x=>{const m=x.erase_by.slice(0,7);months[m]=(months[m]||0)+1});
+  const max=Math.max(...Object.values(months));
+  Object.keys(months).sort().forEach(m=>{const r=el('div','',$('bars'));r.className='bar';el('span',m,r);
+    el('i','',r).style.width=100*months[m]/max+'%';el('span',months[m],r)});
+  if(u.length){const keys=Object.keys(u[0]),h=el('tr','',$('t'));keys.forEach(k=>el('th',k,h));
+    u.slice(0,50).forEach(x=>{const tr=el('tr','',$('t'));keys.forEach(k=>el('td',x[k],tr))})}
+  if(result.errors.length)$('msg').textContent='Skipped: '+result.errors.map(e=>'line '+e.line+' ('+e.why+')').slice(0,10).join(', ')+' · total '+result.errors.length;
+  $('d').disabled=!u.length;
+}
+$('s').onclick=()=>load(SAMPLE);
+$('f').onchange=async e=>{const f=e.target.files[0];if(f)load(await f.text())};
+$('c').onchange=()=>rows&&render();
+$('d').onclick=()=>{const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([Cliff.toCSV(result.users)],{type:'text/csv'}));
+  a.download='erasure-plan.csv';a.click();URL.revokeObjectURL(a.href)};
+</script></body></html>
